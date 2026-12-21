@@ -1,0 +1,122 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Almanac (dealt 2/3, seed 2008-facebook-style-personal-wall-fad4·be878705·2026-12-21·r0) · posture: committed · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: R, single sheet subdivided by hairlines and pale cobalt header bands */
+@theme static {
+  --color-bar: oklch(41% 0.120 258);
+  --color-bar-hover: oklch(35% 0.112 258);
+  --color-bar-border: oklch(33% 0.105 258);
+  --color-bar-muted: oklch(86% 0.024 254);
+
+  --color-paper: oklch(93.5% 0.014 252);
+  --color-paper-2: oklch(96.8% 0.008 252);
+  --color-paper-3: oklch(88% 0.020 252);
+  --color-band: oklch(89.5% 0.028 254);
+  --color-band-soft: oklch(95.2% 0.015 254);
+  --color-sheet: oklch(98.8% 0.004 250);
+
+  --color-ink: oklch(18% 0.024 255);
+  --color-ink-2: oklch(28% 0.022 255);
+  --color-muted: oklch(44% 0.022 255);
+  --color-rule: oklch(83% 0.020 252);
+  --color-rule-2: oklch(68% 0.030 254);
+
+  --color-accent: oklch(43% 0.135 258);
+  --color-accent-2: oklch(36% 0.125 258);
+  --color-accent-ink: oklch(98% 0.004 250);
+  --color-accent-soft: oklch(92.5% 0.024 256);
+  --color-focus: oklch(46% 0.155 258);
+
+  --color-like: oklch(49% 0.175 18);
+  --color-like-soft: oklch(95% 0.025 18);
+  --color-error: oklch(46% 0.175 24);
+  --color-error-bg: oklch(93% 0.030 24);
+  --color-ok: oklch(42% 0.120 155);
+  --color-ok-bg: oklch(93.5% 0.028 155);
+  --color-backdrop: oklch(18% 0.024 255 / 0.72);
+
+  --font-display: var(--font-hanken), "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-newsreader), "Newsreader", ui-serif, Georgia, serif;
+  --font-outlier: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem;
+  --text-display: 1.728rem;
+  --text-section: 1.125rem;
+  --text-title: 0.95rem;
+  --text-lead: 1rem;
+  --tracking-display: -0.02em;
+
+  --radius-card: 2px;
+  --radius-pill: 2px;
+  --shadow-card: none;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:root {
+  color-scheme: light;
+  --color-success: var(--color-ok);
+  --display-weight: 600;
+
+  --avatar-0-bg: oklch(88% 0.042 256);
+  --avatar-0-ink: oklch(27% 0.095 258);
+  --avatar-1-bg: oklch(89% 0.036 155);
+  --avatar-1-ink: oklch(27% 0.075 155);
+  --avatar-2-bg: oklch(90% 0.044 82);
+  --avatar-2-ink: oklch(28% 0.078 75);
+  --avatar-3-bg: oklch(89% 0.034 305);
+  --avatar-3-ink: oklch(27% 0.078 305);
+  --avatar-4-bg: oklch(89% 0.040 34);
+  --avatar-4-ink: oklch(28% 0.090 32);
+  --avatar-5-bg: oklch(89% 0.038 205);
+  --avatar-5-ink: oklch(27% 0.078 208);
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  --rule-hair: 1px;
+  --rule-bar: 2px;
+
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --dur-long: 400ms;
+
+  --container: 1080px;
+  --sidebar-width: 268px;
+  --gutter: 28px;
+  --gap-columns: 24px;
+
+  --z-base: 1;
+  --z-raised: 10;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --gutter: 20px;
+    --gap-columns: 18px;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 12px;
+    --gap-columns: 14px;
+  }
+}

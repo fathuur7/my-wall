@@ -1,0 +1,10 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Almanac (dealt 2/3, seed 2008-facebook-style-personal-wall-fad4·be878705·2026-12-21·r0) · posture: committed · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: R, single sheet subdivided by hairlines and pale cobalt header bands */
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/base.css" layer(base);
+@import "../styles/controls.css";
+@import "../styles/wall.css";
+@import "../styles/banner.css";
+@import "../styles/sidebar.css";
+@import "../styles/feed.css";
