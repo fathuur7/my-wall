@@ -70,13 +70,18 @@ export function ProfileInfoSheet() {
           the photo viewer.
         </p>
         <p>
-          Wall entries, likes, and pokes are readable publicly under select-only
-          Row Level Security policies in PostgreSQL. Mutations pass through
-          validated <code className="num">SECURITY DEFINER</code> RPC functions
-          (<code className="num">create_wall_post</code>,{" "}
-          <code className="num">like_wall_post</code>,{" "}
-          <code className="num">poke_wall</code>) before Supabase Realtime
-          broadcasts live updates to open tabs.
+          Visitors receive a seamless Supabase Anonymous Auth session (
+          <code className="num">auth.uid()</code>) automatically on first visit.
+          Wall entries and pokes are readable publicly under select-only Row
+          Level Security policies, while writes pass through validated{" "}
+          <code className="num">SECURITY DEFINER</code> RPC functions:{" "}
+          <code className="num">create_wall_post</code>, server-verified
+          own-post removal via <code className="num">delete_wall_post</code>,
+          database-enforced one-like-per-session via{" "}
+          <code className="num">post_likes</code> and{" "}
+          <code className="num">toggle_wall_post_like</code>, and{" "}
+          <code className="num">poke_wall</code>. Supabase Realtime broadcasts
+          live inserts, likes, pokes, and deletions to all open tabs.
         </p>
       </section>
     </article>

@@ -9,6 +9,7 @@ import { formatFullTimestamp, formatRelativeTime } from "@/lib/wall/formatTime";
 import { getAuthorInitials, getAuthorToneIndex } from "@/lib/wall/visitors";
 import { postItemVariants } from "@/motion/variants";
 import type { WallPost } from "@/types/wall";
+import { PostDeleteControl } from "./PostDeleteControl";
 
 interface WallPostItemProps {
   post: WallPost;
@@ -16,7 +17,10 @@ interface WallPostItemProps {
   isRecent?: boolean;
   isLiked: boolean;
   isLiking: boolean;
+  canDelete: boolean;
+  isDeleting: boolean;
   onToggleLike: (postId: string) => Promise<void>;
+  onDelete: (postId: string) => Promise<boolean>;
   onSelectAuthor: (authorName: string) => void;
   onOpenPhoto: (post: WallPost) => void;
 }
@@ -27,19 +31,18 @@ export function WallPostItem({
   isRecent = false,
   isLiked,
   isLiking,
+  canDelete,
+  isDeleting,
   onToggleLike,
+  onDelete,
   onSelectAuthor,
   onOpenPhoto,
 }: WallPostItemProps) {
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
   }, []);
 
   const initials = getAuthorInitials(post.author_name);
@@ -52,9 +55,7 @@ export function WallPostItem({
       void navigator.clipboard.writeText(url).catch(() => {});
     }
     setCopied(true);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     copyTimerRef.current = window.setTimeout(() => {
       setCopied(false);
       copyTimerRef.current = null;
@@ -78,10 +79,7 @@ export function WallPostItem({
         onClick={() => onSelectAuthor(post.author_name)}
         aria-label={`Filter wall notes by ${post.author_name}`}
       >
-        <span
-          className={`wall-avatar wall-avatar--${toneIndex}`}
-          aria-hidden="true"
-        >
+        <span className={`wall-avatar wall-avatar--${toneIndex}`} aria-hidden="true">
           {initials}
         </span>
       </button>
@@ -152,9 +150,7 @@ export function WallPostItem({
           >
             <ThumbsUp size={13} aria-hidden="true" />
             <span>{isLiked ? "Liked" : "Like"}</span>
-            {post.likes_count > 0 ? (
-              <span className="num">{post.likes_count}</span>
-            ) : null}
+            {post.likes_count > 0 ? <span className="num">{post.likes_count}</span> : null}
           </motion.button>
 
           <button
@@ -162,13 +158,13 @@ export function WallPostItem({
             className="wall-btn wall-btn--xs wall-btn--ghost"
             onClick={handleCopyLink}
           >
-            {copied ? (
-              <Check size={13} aria-hidden="true" />
-            ) : (
-              <Link2 size={13} aria-hidden="true" />
-            )}
+            {copied ? <Check size={13} aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
             <span>{copied ? "Copied" : "Copy link"}</span>
           </button>
+
+          {canDelete ? (
+            <PostDeleteControl postId={post.id} isDeleting={isDeleting} onDelete={onDelete} />
+          ) : null}
         </footer>
       </div>
     </motion.article>

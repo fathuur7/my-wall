@@ -1,25 +1,14 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { FEED_LIMIT } from "@/constants/wall";
-import { getSupabaseClient, getSupabaseUrl } from "@/lib/supabase/client";
-import { isWallMood, parseWallPost } from "@/lib/wall/parsePost";
-import {
-  isValidWallPhotoUrl,
-  validateAuthorName,
-  validateMessageBody,
-} from "@/lib/wall/validation";
-import type { CreateWallPostInput, WallPost } from "@/types/wall";
+import { ensureAnonymousSession, getActiveUserId } from "@/lib/supabase/authSession";
+import { getSupabaseClient, requireSupabase } from "@/lib/supabase/client";
+import { isWallMood, parseToggleLikeResult, parseWallPost } from "@/lib/wall/parsePost";
+import { isValidWallPhotoUrl, validateAuthorName, validateMessageBody } from "@/lib/wall/validation";
+import type { CreateWallPostInput, ToggleLikeResult, WallPost } from "@/types/wall";
+
+export { fetchPokeCount, pokeWall } from "@/lib/supabase/pokesApi";
 
 const POST_COLUMNS =
-  "id, author_name, body, image_url, mood, likes_count, created_at";
-
-function requireSupabase(): { supabase: SupabaseClient; supabaseUrl: string } {
-  const supabase = getSupabaseClient();
-  const supabaseUrl = getSupabaseUrl();
-  if (supabase === null || supabaseUrl === null) {
-    throw new Error("Wall connection is not configured yet.");
-  }
-  return { supabase, supabaseUrl };
-}
+  "id, author_name, body, image_url, mood, likes_count, owner_id, created_at";
 
 function parseSinglePost(data: unknown, supabaseUrl: string): WallPost {
   const rawRow: unknown = Array.isArray(data) ? data[0] : data;
@@ -28,16 +17,6 @@ function parseSinglePost(data: unknown, supabaseUrl: string): WallPost {
     throw new Error("Server returned an unexpected post response.");
   }
   return parsed;
-}
-
-function parseNonNegativeInt(raw: unknown): number | null {
-  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
-    return Math.floor(raw);
-  }
-  if (typeof raw === "object" && raw !== null && "poke_count" in raw) {
-    return parseNonNegativeInt((raw as { poke_count: unknown }).poke_count);
-  }
-  return null;
 }
 
 export async function fetchLatestPosts(
@@ -67,6 +46,33 @@ export async function fetchLatestPosts(
   return posts;
 }
 
+export async function fetchOwnLikedPostIds(): Promise<string[]> {
+  const supabase = getSupabaseClient();
+  if (supabase === null) return [];
+
+  const userId = await getActiveUserId();
+  if (userId === null) return [];
+
+  const { data, error } = await supabase
+    .from("post_likes")
+    .select("post_id")
+    .eq("user_id", userId);
+
+  if (error) throw new Error(error.message || "Could not load liked posts.");
+  if (!Array.isArray(data)) return [];
+
+  const likedPostIds: string[] = [];
+  for (const row of data) {
+    if (typeof row === "object" && row !== null && "post_id" in row) {
+      const postId = (row as { post_id: unknown }).post_id;
+      if (typeof postId === "string" && postId.trim().length > 0) {
+        likedPostIds.push(postId.trim());
+      }
+    }
+  }
+  return likedPostIds;
+}
+
 export async function createWallPost(
   input: CreateWallPostInput
 ): Promise<WallPost> {
@@ -91,6 +97,8 @@ export async function createWallPost(
     throw new Error("Photo link must point to the wall photos bucket.");
   }
 
+  await ensureAnonymousSession();
+
   const { data, error } = await supabase.rpc("create_wall_post", {
     p_author_name: authorResult.value,
     p_body: bodyResult.value,
@@ -102,45 +110,43 @@ export async function createWallPost(
   return parseSinglePost(data, supabaseUrl);
 }
 
-export async function likeWallPost(
-  postId: string,
-  delta: 1 | -1
-): Promise<WallPost> {
+export async function toggleWallPostLike(
+  postId: string
+): Promise<ToggleLikeResult> {
   const trimmedId = postId.trim();
   if (trimmedId.length === 0) throw new Error("Missing post identifier.");
-  if (delta !== 1 && delta !== -1) throw new Error("Invalid like update.");
 
   const { supabase, supabaseUrl } = requireSupabase();
-  const { data, error } = await supabase.rpc("like_wall_post", {
+  await ensureAnonymousSession();
+
+  const { data, error } = await supabase.rpc("toggle_wall_post_like", {
     p_post_id: trimmedId,
-    p_delta: delta,
   });
 
   if (error) throw new Error(error.message || "Could not update like.");
-  return parseSinglePost(data, supabaseUrl);
-}
-
-export async function fetchPokeCount(): Promise<number> {
-  const { supabase } = requireSupabase();
-  const { data, error } = await supabase
-    .from("wall_meta")
-    .select("poke_count")
-    .eq("meta_key", "primary")
-    .maybeSingle();
-
-  if (error) throw new Error(error.message || "Could not load poke count.");
-  return parseNonNegativeInt(data) ?? 0;
-}
-
-export async function pokeWall(): Promise<number> {
-  const { supabase } = requireSupabase();
-  const { data, error } = await supabase.rpc("poke_wall");
-
-  if (error) throw new Error(error.message || "Could not send poke.");
   const raw: unknown = Array.isArray(data) ? data[0] : data;
-  const count = parseNonNegativeInt(raw);
-  if (count === null) {
-    throw new Error("Server returned an unexpected poke count.");
+  const parsed = parseToggleLikeResult(raw, supabaseUrl);
+  if (parsed === null) {
+    throw new Error("Server returned an unexpected like response.");
   }
-  return count;
+  return parsed;
+}
+
+export async function deleteWallPost(postId: string): Promise<string> {
+  const trimmedId = postId.trim();
+  if (trimmedId.length === 0) throw new Error("Missing post identifier.");
+
+  const { supabase } = requireSupabase();
+  await ensureAnonymousSession();
+
+  const { data, error } = await supabase.rpc("delete_wall_post", {
+    p_post_id: trimmedId,
+  });
+
+  if (error) throw new Error(error.message || "Could not delete post.");
+  const raw: unknown = Array.isArray(data) ? data[0] : data;
+  if (typeof raw !== "string" || raw.trim().length === 0) {
+    throw new Error("Server returned an unexpected delete response.");
+  }
+  return raw.trim();
 }

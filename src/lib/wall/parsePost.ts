@@ -1,6 +1,6 @@
 import { WALL_MOOD_LABELS } from "@/constants/wall";
 import { isValidWallPhotoUrl } from "@/lib/wall/validation";
-import type { WallMood, WallPost } from "@/types/wall";
+import type { ToggleLikeResult, WallMood, WallPost } from "@/types/wall";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -31,6 +31,14 @@ function parseMood(raw: unknown): WallMood | null {
   return isWallMood(normalized) ? normalized : null;
 }
 
+function parseOwnerId(raw: unknown): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function parseWallPost(
   raw: unknown,
   supabaseUrl?: string
@@ -39,7 +47,16 @@ export function parseWallPost(
     return null;
   }
 
-  const { id, author_name, body, image_url, mood, likes_count, created_at } = raw;
+  const {
+    id,
+    author_name,
+    body,
+    image_url,
+    mood,
+    likes_count,
+    owner_id,
+    created_at,
+  } = raw;
 
   if (typeof id !== "string" || id.trim().length === 0) {
     return null;
@@ -82,6 +99,21 @@ export function parseWallPost(
     image_url: normalizedImageUrl,
     mood: parseMood(mood),
     likes_count: parseLikesCount(likes_count),
+    owner_id: parseOwnerId(owner_id),
     created_at,
   };
+}
+
+export function parseToggleLikeResult(
+  raw: unknown,
+  supabaseUrl?: string
+): ToggleLikeResult | null {
+  if (!isRecord(raw) || typeof raw.liked !== "boolean") {
+    return null;
+  }
+  const post = parseWallPost(raw.post, supabaseUrl);
+  if (post === null) {
+    return null;
+  }
+  return { post, liked: raw.liked };
 }

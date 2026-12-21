@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FEED_LIMIT } from "@/constants/wall";
+import { useAnonymousSession } from "@/hooks/useAnonymousSession";
+import { usePostDeleteAction } from "@/hooks/usePostDeleteAction";
 import { usePostLikeAction } from "@/hooks/usePostLikeAction";
 import { useRecentPostIds } from "@/hooks/useRecentPostIds";
 import { fetchLatestPosts } from "@/lib/supabase/postsApi";
 import { subscribeToNewPosts } from "@/lib/supabase/realtimeSub";
-import { mergeWallPosts, upsertWallPost } from "@/lib/wall/mergePosts";
+import { mergeWallPosts, removeWallPost, upsertWallPost } from "@/lib/wall/mergePosts";
 import { extractRecentVisitors } from "@/lib/wall/visitors";
 import type { WallFeedStatus, WallPost, WallVisitor } from "@/types/wall";
 
@@ -19,11 +21,15 @@ export interface UseWallFeedResult {
   isLive: boolean;
   recentIds: ReadonlySet<string>;
   nowMs: number;
+  userId: string | null;
+  isSessionReady: boolean;
   retry: () => void;
   prependPost: (post: WallPost) => void;
   toggleLike: (postId: string) => Promise<void>;
+  deletePost: (postId: string) => Promise<boolean>;
   likedIds: ReadonlySet<string>;
   likingIds: ReadonlySet<string>;
+  deletingIds: ReadonlySet<string>;
   visitors: WallVisitor[];
   photoCount: number;
 }
@@ -36,7 +42,8 @@ export function useWallFeed(): UseWallFeedResult {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [reloadToken, setReloadToken] = useState(0);
 
-  const { likedIds, likingIds, toggleLike } = usePostLikeAction(setPosts);
+  const { userId, isSessionReady } = useAnonymousSession();
+  const { likedIds, likingIds, toggleLike, removeLikedId } = usePostLikeAction(setPosts, userId);
   const { recentIds, markRecentId } = useRecentPostIds();
   const knownIdsRef = useRef<Set<string>>(new Set());
 
@@ -54,6 +61,17 @@ export function useWallFeed(): UseWallFeedResult {
   const handleUpdatedPost = useCallback((updated: WallPost) => {
     setPosts((prev) => upsertWallPost(prev, updated));
   }, []);
+
+  const handleDeletedPost = useCallback(
+    (postId: string) => {
+      knownIdsRef.current.delete(postId);
+      setPosts((prev) => removeWallPost(prev, postId));
+      removeLikedId(postId);
+    },
+    [removeLikedId]
+  );
+
+  const { deletingIds, deletePost } = usePostDeleteAction(handleDeletedPost);
 
   const prependPost = useCallback(
     (post: WallPost) => {
@@ -101,9 +119,10 @@ export function useWallFeed(): UseWallFeedResult {
     return subscribeToNewPosts(
       integrateIncomingPost,
       setIsLive,
-      handleUpdatedPost
+      handleUpdatedPost,
+      handleDeletedPost
     );
-  }, [handleUpdatedPost, integrateIncomingPost]);
+  }, [handleDeletedPost, handleUpdatedPost, integrateIncomingPost]);
 
   useEffect(() => {
     const id = window.setInterval(
@@ -123,7 +142,8 @@ export function useWallFeed(): UseWallFeedResult {
   );
 
   return {
-    posts, status, error, isLive, recentIds, nowMs,
-    retry, prependPost, toggleLike, likedIds, likingIds, visitors, photoCount,
+    posts, status, error, isLive, recentIds, nowMs, userId, isSessionReady,
+    retry, prependPost, toggleLike, deletePost,
+    likedIds, likingIds, deletingIds, visitors, photoCount,
   };
 }

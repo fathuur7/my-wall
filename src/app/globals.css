@@ -4,6 +4,7 @@
 @import "../styles/tokens.css";
 @import "../styles/base.css" layer(base);
 @import "../styles/controls.css";
+@import "../styles/topbar.css";
 @import "../styles/wall.css";
 @import "../styles/banner.css";
 @import "../styles/sidebar.css";

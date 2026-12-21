@@ -40,13 +40,27 @@ export function getSupabaseClient(): SupabaseClient | null {
     return null;
   }
 
+  const isBrowser = typeof window !== "undefined";
+
   cachedClient = createClient(url, anonKey, {
     auth: {
-      persistSession: false,
-      autoRefreshToken: false,
+      persistSession: isBrowser,
+      autoRefreshToken: isBrowser,
       detectSessionInUrl: false,
     },
   });
 
   return cachedClient;
+}
+
+export function requireSupabase(): {
+  supabase: SupabaseClient;
+  supabaseUrl: string;
+} {
+  const supabase = getSupabaseClient();
+  const supabaseUrl = getSupabaseUrl();
+  if (supabase === null || supabaseUrl === null) {
+    throw new Error("Wall connection is not configured yet.");
+  }
+  return { supabase, supabaseUrl };
 }

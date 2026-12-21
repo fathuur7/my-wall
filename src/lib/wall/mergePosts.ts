@@ -74,6 +74,20 @@ export function upsertWallPost(
   return mergeWallPosts(existing, [updated], FEED_LIMIT).posts;
 }
 
+export function removeWallPost(
+  existing: WallPost[],
+  postId: string
+): WallPost[] {
+  const trimmedId = postId.trim();
+  if (trimmedId.length === 0) {
+    return existing;
+  }
+  if (!existing.some((post) => post.id === trimmedId)) {
+    return existing;
+  }
+  return existing.filter((post) => post.id !== trimmedId);
+}
+
 export function filterWallPosts(
   posts: WallPost[],
   filter: WallFeedFilter

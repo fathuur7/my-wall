@@ -1,6 +1,9 @@
 .wall-profile-card {
   border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
   background-color: var(--color-sheet);
+  box-shadow: var(--shadow-surface);
+  overflow: hidden;
 }
 .wall-profile-frame {
   position: relative;
@@ -27,7 +30,9 @@
   display: flex;
   flex-direction: column;
   border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
   background-color: var(--color-sheet);
+  box-shadow: var(--shadow-surface);
 }
 .wall-action-item {
   display: flex;
@@ -49,7 +54,9 @@
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
-.wall-action-item:first-child { border-top: 0; }
+.wall-action-item:first-child { border-top: 0; border-radius: var(--radius-inner) var(--radius-inner) 0 0; }
+.wall-action-item:last-child { border-radius: 0 0 var(--radius-inner) var(--radius-inner); }
+.wall-action-item:focus-visible { outline-offset: -2px; }
 .wall-action-item:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
   .wall-action-item:not(:disabled):hover { background-color: var(--color-band-soft); color: var(--color-accent); }
@@ -60,7 +67,9 @@
 
 .wall-box {
   border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
   background-color: var(--color-paper-2);
+  box-shadow: var(--shadow-surface);
 }
 .wall-box-head {
   display: flex;
@@ -69,6 +78,7 @@
   gap: var(--space-xs);
   padding: var(--space-xs) var(--space-sm);
   border-bottom: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
   background-color: var(--color-band);
 }
 .wall-box-title {
@@ -106,7 +116,7 @@
   gap: var(--space-2xs);
   padding: var(--space-2xs);
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inner);
   background-color: transparent;
   color: var(--color-ink);
   text-decoration: none;
@@ -137,7 +147,7 @@
   height: 42px;
   flex-shrink: 0;
   border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inner);
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 600;

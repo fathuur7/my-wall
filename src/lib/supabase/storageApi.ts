@@ -1,4 +1,5 @@
 import { ALLOWED_PHOTO_TYPES, WALL_PHOTOS_BUCKET } from "@/constants/wall";
+import { ensureAnonymousSession } from "@/lib/supabase/authSession";
 import { getSupabaseClient, getSupabaseUrl } from "@/lib/supabase/client";
 import {
   isValidWallPhotoUrl,
@@ -51,6 +52,8 @@ export async function uploadWallPhoto(file: File): Promise<string> {
   if (supabase === null || supabaseUrl === null) {
     throw new Error("Photo storage is not configured yet.");
   }
+
+  await ensureAnonymousSession();
 
   const objectPath = `${Date.now()}-${createUniqueSuffix()}.${validation.extension}`;
   const contentType = resolveUploadContentType(file.type, validation.extension);

@@ -12,7 +12,13 @@ export interface WallPost {
   image_url: string | null;
   mood: WallMood | null;
   likes_count: number;
+  owner_id: string | null;
   created_at: string;
+}
+
+export interface ToggleLikeResult {
+  post: WallPost;
+  liked: boolean;
 }
 
 export interface CreateWallPostInput {

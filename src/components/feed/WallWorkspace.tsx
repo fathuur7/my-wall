@@ -41,15 +41,18 @@ export function WallWorkspace() {
     status,
     error,
     isLive,
+    userId,
     recentIds,
     likedIds,
     likingIds,
+    deletingIds,
     visitors,
     photoCount,
     nowMs,
     retry,
     prependPost,
     toggleLike,
+    deletePost,
   } = useWallFeed();
 
   const handleFocusComposer = useCallback(() => {
@@ -96,12 +99,15 @@ export function WallWorkspace() {
               status={status}
               error={error}
               isLive={isLive}
+              userId={userId}
               recentIds={recentIds}
               likedIds={likedIds}
               likingIds={likingIds}
+              deletingIds={deletingIds}
               nowMs={nowMs}
               onRetry={retry}
               onToggleLike={toggleLike}
+              onDeletePost={deletePost}
               onFocusComposer={handleFocusComposer}
             />
           </Suspense>

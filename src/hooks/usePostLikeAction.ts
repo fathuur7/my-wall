@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLikedPosts } from "@/hooks/useLikedPosts";
-import { likeWallPost } from "@/lib/supabase/postsApi";
+import {
+  fetchOwnLikedPostIds,
+  toggleWallPostLike,
+} from "@/lib/supabase/postsApi";
 import { upsertWallPost } from "@/lib/wall/mergePosts";
 import type { WallPost } from "@/types/wall";
 
@@ -32,16 +34,23 @@ function adjustPostLikes(
   );
 }
 
-export function usePostLikeAction(setPosts: SetPosts): {
+export function usePostLikeAction(
+  setPosts: SetPosts,
+  userId: string | null
+): {
   likedIds: ReadonlySet<string>;
   likingIds: ReadonlySet<string>;
   toggleLike: (postId: string) => Promise<void>;
+  removeLikedId: (postId: string) => void;
 } {
-  const { likedIds, isLiked, markLiked } = useLikedPosts();
+  const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(
+    () => new Set<string>()
+  );
   const [likingIds, setLikingIds] = useState<ReadonlySet<string>>(
     () => new Set<string>()
   );
 
+  const likedIdsRef = useRef<ReadonlySet<string>>(likedIds);
   const likingIdsRef = useRef<Set<string>>(new Set());
   const isMountedRef = useRef(true);
 
@@ -52,37 +61,75 @@ export function usePostLikeAction(setPosts: SetPosts): {
     };
   }, []);
 
+  useEffect(() => {
+    likedIdsRef.current = likedIds;
+  }, [likedIds]);
+
+  useEffect(() => {
+    if (userId === null) return;
+    let cancelled = false;
+
+    fetchOwnLikedPostIds()
+      .then((ids) => {
+        if (cancelled) return;
+        const pendingIds = Array.from(likingIdsRef.current);
+        setLikedIds((prev) => {
+          const next = new Set(ids);
+          for (const pendingId of pendingIds) {
+            if (prev.has(pendingId)) next.add(pendingId);
+            else next.delete(pendingId);
+          }
+          return next;
+        });
+      })
+      .catch(() => {
+        // Keep current local state if initial likes hydration fails.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const removeLikedId = useCallback((postId: string) => {
+    setLikedIds((prev) => toggleSetValue(prev, postId, false));
+  }, []);
+
   const toggleLike = useCallback(
     async (postId: string): Promise<void> => {
-      if (likingIdsRef.current.has(postId)) return;
+      const trimmedId = postId.trim();
+      if (trimmedId.length === 0 || likingIdsRef.current.has(trimmedId)) {
+        return;
+      }
 
-      const wasLiked = isLiked(postId);
-      const delta: 1 | -1 = wasLiked ? -1 : 1;
+      const wasLiked = likedIdsRef.current.has(trimmedId);
+      const optimisticDelta = wasLiked ? -1 : 1;
 
-      likingIdsRef.current.add(postId);
-      setLikingIds((prev) => toggleSetValue(prev, postId, true));
-      markLiked(postId, !wasLiked);
-      setPosts((prev) => adjustPostLikes(prev, postId, delta));
+      likingIdsRef.current.add(trimmedId);
+      setLikingIds((prev) => toggleSetValue(prev, trimmedId, true));
+      setLikedIds((prev) => toggleSetValue(prev, trimmedId, !wasLiked));
+      setPosts((prev) => adjustPostLikes(prev, trimmedId, optimisticDelta));
 
       try {
-        const updated = await likeWallPost(postId, delta);
+        const result = await toggleWallPostLike(trimmedId);
         if (isMountedRef.current) {
-          setPosts((prev) => upsertWallPost(prev, updated));
+          setLikedIds((prev) => toggleSetValue(prev, trimmedId, result.liked));
+          setPosts((prev) => upsertWallPost(prev, result.post));
         }
       } catch {
-        markLiked(postId, wasLiked);
         if (isMountedRef.current) {
-          setPosts((prev) => adjustPostLikes(prev, postId, -delta));
+          setLikedIds((prev) => toggleSetValue(prev, trimmedId, wasLiked));
+          setPosts((prev) => adjustPostLikes(prev, trimmedId, -optimisticDelta));
         }
       } finally {
-        likingIdsRef.current.delete(postId);
+        likingIdsRef.current.delete(trimmedId);
         if (isMountedRef.current) {
-          setLikingIds((prev) => toggleSetValue(prev, postId, false));
+          setLikingIds((prev) => toggleSetValue(prev, trimmedId, false));
         }
       }
     },
-    [isLiked, markLiked, setPosts]
+    [setPosts]
   );
 
-  return { likedIds, likingIds, toggleLike };
+  return { likedIds, likingIds, toggleLike, removeLikedId };
 }

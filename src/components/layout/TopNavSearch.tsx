@@ -26,6 +26,13 @@ function SearchForm({ initialQuery }: SearchFormProps) {
 
   return (
     <form className="wall-search" role="search" onSubmit={handleSubmit}>
+      <button
+        type="submit"
+        className="wall-search-btn"
+        aria-label="Search wall notes"
+      >
+        <Search size={14} aria-hidden="true" />
+      </button>
       <label htmlFor={inputId} className="sr-only">
         Search wall notes
       </label>
@@ -39,13 +46,6 @@ function SearchForm({ initialQuery }: SearchFormProps) {
         onChange={(event) => setQuery(event.target.value)}
         autoComplete="off"
       />
-      <button
-        type="submit"
-        className="wall-search-btn"
-        aria-label="Search wall notes"
-      >
-        <Search size={14} aria-hidden="true" />
-      </button>
     </form>
   );
 }

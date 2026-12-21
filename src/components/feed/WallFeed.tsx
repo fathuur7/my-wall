@@ -17,12 +17,15 @@ interface WallFeedProps {
   status: WallFeedStatus;
   error: string | null;
   isLive: boolean;
+  userId: string | null;
   recentIds: ReadonlySet<string>;
   likedIds: ReadonlySet<string>;
   likingIds: ReadonlySet<string>;
+  deletingIds: ReadonlySet<string>;
   nowMs: number;
   onRetry: () => void;
   onToggleLike: (postId: string) => Promise<void>;
+  onDeletePost: (postId: string) => Promise<boolean>;
   onFocusComposer: () => void;
 }
 
@@ -35,12 +38,15 @@ export function WallFeed({
   status,
   error,
   isLive,
+  userId,
   recentIds,
   likedIds,
   likingIds,
+  deletingIds,
   nowMs,
   onRetry,
   onToggleLike,
+  onDeletePost,
   onFocusComposer,
 }: WallFeedProps) {
   const router = useRouter();
@@ -150,7 +156,10 @@ export function WallFeed({
                 isRecent={recentIds.has(post.id)}
                 isLiked={likedIds.has(post.id)}
                 isLiking={likingIds.has(post.id)}
+                canDelete={Boolean(userId && post.owner_id === userId)}
+                isDeleting={deletingIds.has(post.id)}
                 onToggleLike={onToggleLike}
+                onDelete={onDeletePost}
                 onSelectAuthor={handleSelectAuthor}
                 onOpenPhoto={setLightboxPost}
               />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { MAX_AUTHOR_LENGTH, MAX_MESSAGE_LENGTH } from "@/constants/wall";
 import { usePostComposer } from "@/hooks/usePostComposer";
 import type { WallPost } from "@/types/wall";
@@ -12,9 +12,10 @@ interface WallComposerProps {
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
+const AUTHOR_INPUT_ID = "wall-author-input";
+
 export function WallComposer({ onPostCreated, textareaRef }: WallComposerProps) {
   const id = useId();
-  const authorId = `${id}-author`;
   const bodyId = `${id}-body`;
   const countId = `${id}-count`;
   const statusId = `${id}-status`;
@@ -22,6 +23,17 @@ export function WallComposer({ onPostCreated, textareaRef }: WallComposerProps) 
   const internalTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const activeTextareaRef = textareaRef ?? internalTextareaRef;
   const [postedNotice, setPostedNotice] = useState(false);
+
+  useEffect(() => {
+    const focusAuthor = () => {
+      if (window.location.hash !== `#${AUTHOR_INPUT_ID}`) return;
+      authorInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      authorInputRef.current?.focus();
+    };
+    focusAuthor();
+    window.addEventListener("hashchange", focusAuthor);
+    return () => window.removeEventListener("hashchange", focusAuthor);
+  }, []);
 
   const composer = usePostComposer({ onPostCreated });
   const trimmedAuthor = composer.authorName.trim();
@@ -83,10 +95,10 @@ export function WallComposer({ onPostCreated, textareaRef }: WallComposerProps) 
       <form className="wall-composer" onSubmit={handleSubmit} noValidate>
         <div className="wall-composer-row">
           <div className="wall-field">
-            <label htmlFor={authorId} className="wall-label">Your name</label>
+            <label htmlFor={AUTHOR_INPUT_ID} className="wall-label">Your name</label>
             <input
               ref={authorInputRef}
-              id={authorId}
+              id={AUTHOR_INPUT_ID}
               name="author_name"
               type="text"
               className="wall-input"
@@ -134,12 +146,7 @@ export function WallComposer({ onPostCreated, textareaRef }: WallComposerProps) 
               style={{ transform: `scaleX(${progressScale})` }}
             />
           </div>
-          <p
-            id={countId}
-            className="wall-helper wall-char-count"
-            data-over={composer.remainingChars < 0 ? "true" : undefined}
-            aria-live="polite"
-          >
+          <p id={countId} className="wall-helper wall-char-count" data-over={composer.remainingChars < 0 ? "true" : undefined} aria-live="polite">
             <span className="num">{composer.remainingChars}</span> characters remaining
           </p>
         </div>
@@ -154,18 +161,10 @@ export function WallComposer({ onPostCreated, textareaRef }: WallComposerProps) 
         />
 
         <div className="wall-composer-actions">
-          <p
-            id={statusId}
-            className={statusClass}
-            role={composer.submitError ? "alert" : postedNotice ? "status" : undefined}
-          >
+          <p id={statusId} className={statusClass} role={composer.submitError ? "alert" : postedNotice ? "status" : undefined}>
             {composer.submitError ?? (postedNotice ? "Shared to the wall." : "")}
           </p>
-          <button
-            type="submit"
-            className="wall-btn wall-btn--primary"
-            disabled={composer.isSubmitting}
-          >
+          <button type="submit" className="wall-btn wall-btn--primary" disabled={composer.isSubmitting}>
             {composer.isSubmitting ? "Sharing…" : "Share"}
           </button>
         </div>
